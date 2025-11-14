@@ -2,10 +2,7 @@ import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
 import net from "net";
-import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { registerOAuthRoutes } from "./oauth";
-import { appRouter } from "../routers";
-import { createContext } from "./context";
+import { apiRouter } from "../routers";
 import { setupSSEConnection } from "../sse-handler";
 import * as db from "../db";
 import { serveStatic, setupVite } from "./vite";
@@ -36,7 +33,7 @@ async function startServer() {
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   // OAuth callback under /api/oauth/callback
-  registerOAuthRoutes(app);
+  // registerOAuthRoutes(app); // 已移除 OAuth 相關功能
   
   // SSE endpoint for real-time progress updates
   app.get("/api/check/stream/:taskId", async (req, res) => {
@@ -57,14 +54,8 @@ async function startServer() {
     setupSSEConnection(req, res, taskId);
   });
   
-  // tRPC API
-  app.use(
-    "/api/trpc",
-    createExpressMiddleware({
-      router: appRouter,
-      createContext,
-    })
-  );
+  // RESTful API
+  app.use("/api", apiRouter);
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);

@@ -1,14 +1,14 @@
 import { useState } from "react";
-import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { APP_TITLE, getLoginUrl } from "@/const";
+import { APP_TITLE } from "@/const";
 import { Link, useParams } from "wouter";
 import { ArrowLeft, Download, Globe, CheckCircle2, XCircle, AlertTriangle, Loader2, Package, List, AlertCircle, ChevronDown, ChevronUp, Copy, ExternalLink } from "lucide-react";
-import { trpc } from "@/lib/trpc";
+// import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { useEffect } from "react";
 
 type FilterType = "all" | "empty-product" | "empty-list" | "error" | "seo-issue";
 
@@ -77,17 +77,28 @@ const getFixSuggestions = (issue: any): string[] => {
 export default function TaskDetail() {
   const { id } = useParams();
   const taskId = parseInt(id || "0");
-  const { user, loading: authLoading, isAuthenticated } = useAuth();
   const [downloadFormat, setDownloadFormat] = useState<"json" | "csv" | "excel">("excel");
   const [activeFilter, setActiveFilter] = useState<FilterType>("all");
   const [expandedRow, setExpandedRow] = useState<number | null>(null);
   const [selectedResults, setSelectedResults] = useState<Set<number>>(new Set());
   const [markStatusFilter, setMarkStatusFilter] = useState<"all" | "unmarked" | "fixed" | "ignored">("all");
 
-  const { data, isLoading } = trpc.check.getTask.useQuery(
-    { taskId },
-    { enabled: isAuthenticated && taskId > 0 }
-  );
+  const [data, setData] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    if (!taskId) return;
+    fetch(`/api/tasks/${taskId}`)
+      .then(res => res.json())
+      .then(result => {
+        setData(result);
+        setIsLoading(false);
+      })
+      .catch(() => {
+        setData(null);
+        setIsLoading(false);
+      });
+  }, [taskId]);
 
   // 篩選結果的函數
   const filterResults = (results: any[]) => {
@@ -235,17 +246,7 @@ export default function TaskDetail() {
   };
 
   // 批量標記 mutation
-  const markResultsMutation = trpc.check.markResults.useMutation({
-    onSuccess: () => {
-      toast.success("標記成功");
-      setSelectedResults(new Set());
-      // 重新獲取數據
-      window.location.reload();
-    },
-    onError: (error) => {
-      toast.error(`標記失敗: ${error.message}`);
-    },
-  });
+  const markResultsMutation = { mutate: () => {} }; // Stub for markResultsMutation
 
   // 多選處理函數
   const handleSelectAll = (results: any[]) => {
@@ -279,35 +280,7 @@ export default function TaskDetail() {
     });
   };
 
-  const generateReportMutation = trpc.check.generateReport.useMutation({
-    onSuccess: (reportData) => {
-      if (reportData.format === "excel") {
-        const blob = new Blob([Uint8Array.from(atob(reportData.data), (c) => c.charCodeAt(0))], {
-          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `report-${taskId}.xlsx`;
-        a.click();
-        URL.revokeObjectURL(url);
-      } else {
-        const blob = new Blob([reportData.data], {
-          type: reportData.format === "json" ? "application/json" : "text/csv",
-        });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `report-${taskId}.${reportData.format}`;
-        a.click();
-        URL.revokeObjectURL(url);
-      }
-      toast.success("報告已下載");
-    },
-    onError: (error) => {
-      toast.error(`下載失敗: ${error.message}`);
-    },
-  });
+  const generateReportMutation = { mutate: () => {} }; // Stub for generateReportMutation
 
   const handleDownload = (format: "json" | "csv" | "excel") => {
     generateReportMutation.mutate({ taskId, format });
@@ -318,31 +291,13 @@ export default function TaskDetail() {
     toast.success("已複製到剪貼板");
   };
 
-  if (authLoading || isLoading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
           <p className="mt-4 text-muted-foreground">載入中...</p>
         </div>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Card className="max-w-md">
-          <CardHeader>
-            <CardTitle>需要登入</CardTitle>
-            <CardDescription>請先登入以查看任務</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <a href={getLoginUrl()}>
-              <Button className="w-full">登入</Button>
-            </a>
-          </CardContent>
-        </Card>
       </div>
     );
   }

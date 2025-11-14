@@ -52,9 +52,11 @@ export class CheckCoordinator {
       data?: any;
     }) => void
   ): Promise<CheckReport> {
+
     // 1. 獲取 URL 清單
     const urls = await fetchUrls(this.sourceConfig, (discovered) => {
       if (onProgress) {
+        console.log(`[CheckCoordinator] Crawl progress: ${discovered}`);
         onProgress({
           type: "crawl_progress",
           data: { discovered },
@@ -62,11 +64,23 @@ export class CheckCoordinator {
       }
     });
 
+    console.log(`[CheckCoordinator] Start, totalUrls: ${urls.length}`);
     if (onProgress) {
       onProgress({
         type: "start",
         data: { totalUrls: urls.length },
       });
+    }
+
+    if (urls.length === 0) {
+      console.warn('[CheckCoordinator] No URLs found, aborting.');
+      if (onProgress) {
+        onProgress({
+          type: "error",
+          data: { error: "未找到任何可檢查的頁面，請確認網址正確且可存取。" },
+        });
+      }
+      return { results: [], summary: { total: 0, passed: 0, failed: 0, issues: 0 } };
     }
 
     // 2. 初始化 robots.txt 檢查器

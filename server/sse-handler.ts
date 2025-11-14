@@ -59,11 +59,14 @@ export function sendProgressEvent(taskId: number, event: ProgressEvent) {
   const connection = activeConnections.get(taskId);
   if (connection) {
     try {
+      console.log(`[SSE] sendProgressEvent: taskId=${taskId}, type=${event.type}`);
       connection.write(`data: ${JSON.stringify(event)}\n\n`);
     } catch (error) {
       console.error(`[SSE] Failed to send event to task ${taskId}:`, error);
       activeConnections.delete(taskId);
     }
+  } else {
+    console.warn(`[SSE] No active connection for taskId=${taskId}, event type=${event.type}`);
   }
 }
 
@@ -74,11 +77,14 @@ export function closeSSEConnection(taskId: number) {
   const connection = activeConnections.get(taskId);
   if (connection) {
     try {
+      console.log(`[SSE] closeSSEConnection: taskId=${taskId}`);
       connection.end();
     } catch (error) {
       console.error(`[SSE] Failed to close connection for task ${taskId}:`, error);
     }
     activeConnections.delete(taskId);
+  } else {
+    console.warn(`[SSE] No active connection to close for taskId=${taskId}`);
   }
 }
 

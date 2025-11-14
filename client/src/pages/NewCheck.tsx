@@ -1,19 +1,18 @@
 import { useState, useEffect, useRef } from "react";
-import { useAuth } from "@/_core/hooks/useAuth";
+// 已移除 useAuth，SEO 檢查專案不再需要登入驗證。
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
-import { APP_TITLE, getLoginUrl } from "@/const";
+import { APP_TITLE } from "@/const";
 import { Link, useLocation } from "wouter";
 import { ArrowLeft, Loader2, Globe, ArrowRight, CheckCircle2, AlertCircle } from "lucide-react";
-import { trpc } from "@/lib/trpc";
+// import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 
 export default function NewCheck() {
-  const { user, loading: authLoading, isAuthenticated } = useAuth();
   const [, setLocation] = useLocation();
 
   const [taskName, setTaskName] = useState("");
@@ -42,25 +41,6 @@ export default function NewCheck() {
   const [taskId, setTaskId] = useState<number | null>(null);
   const eventSourceRef = useRef<EventSource | null>(null);
 
-  const runCheckMutation = trpc.check.runSync.useMutation({
-    onSuccess: (data) => {
-      // MVP: 直接跳轉到結果頁面,不等待 SSE
-      toast.success("檢測已啟動,正在處理中...");
-      // 延遲跳轉,讓後端有時間處理
-      setTimeout(() => {
-        setLocation(`/tasks/${data.taskId}`);
-      }, 2000);
-    },
-    onError: (error) => {
-      toast.error(`檢測失敗: ${error.message}`);
-      setIsRunning(false);
-      setTaskId(null);
-    },
-  });
-
-  // MVP: 移除 SSE 連接,簡化流程
-  // 檢測完成後會直接跳轉到結果頁面
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -78,56 +58,80 @@ export default function NewCheck() {
       currentUrl: "",
     });
 
-    runCheckMutation.mutate({
-      taskName: taskName.trim(),
-      oldSiteUrl: oldSiteUrl.trim(),
-      newSiteUrl: newSiteUrl.trim(),
-      sourceConfig: {
-        type: "crawl",
-        crawl: {
-          startUrl: oldSiteUrl.trim(),
-          maxPages: parseInt(maxPages, 10) || 5000,
-        },
-      },
-      checkConfig: robotsTxtUrl.trim()
-        ? {
-            robotsTxtUrl: robotsTxtUrl.trim(),
-          }
-        : undefined,
-      enableRobotsCheck,
-      enableRedirectCheck,
-      enableCanonicalCheck,
-      enableContentCheck,
-      enableSeoCheck,
-      usePuppeteer,
-    });
+    try {
+      const response = await fetch("/api/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          taskName: taskName.trim(),
+          oldSiteUrl: oldSiteUrl.trim(),
+          newSiteUrl: newSiteUrl.trim(),
+          sourceConfig: {
+            type: "crawl",
+            crawl: {
+              startUrl: oldSiteUrl.trim(),
+              maxPages: parseInt(maxPages, 10) || 5000,
+            },
+          },
+          checkConfig: robotsTxtUrl.trim()
+            ? { robotsTxtUrl: robotsTxtUrl.trim() }
+            : undefined,
+          enableRobotsCheck,
+          enableRedirectCheck,
+          enableCanonicalCheck,
+          enableContentCheck,
+          enableSeoCheck,
+          usePuppeteer,
+        }),
+      });
+
+      if (!response.ok) throw new Error("建立任務失敗");
+
+      const { taskId: createdTaskId } = await response.json();
+      setTaskId(createdTaskId);
+
+      // 建立 SSE 連接監聽進度
+      const eventSource = new EventSource(`/api/check/stream/${createdTaskId}`);
+      eventSourceRef.current = eventSource;
+
+      eventSource.onmessage = (event) => {
+        console.log('[SSE] onmessage', event.data);
+        const data = JSON.parse(event.data);
+        if (data.type === "progress") {
+          setProgress(prev => ({
+            ...prev,
+            totalUrls: data.data.totalUrls || prev.totalUrls,
+            completedUrls: data.data.completedUrls || prev.completedUrls,
+            passedUrls: data.data.passedUrls || prev.passedUrls,
+            failedUrls: data.data.failedUrls || prev.failedUrls,
+            currentUrl: data.data.currentUrl || prev.currentUrl,
+          }));
+        } else if (data.type === "complete") {
+          console.log('[SSE] complete received');
+          eventSource.close();
+          toast.success("檢測完成！");
+          setTimeout(() => setLocation(`/tasks/${createdTaskId}`), 1000);
+        } else if (data.type === "error") {
+          console.log('[SSE] error received', data.data?.error);
+          eventSource.close();
+          toast.error(data.data.error || "檢測失敗");
+          setIsRunning(false);
+        }
+      };
+
+      eventSource.onerror = (err) => {
+        console.error('[SSE] onerror', err);
+        eventSource.close();
+        toast.error("連接中斷");
+        setIsRunning(false);
+      };
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "未知錯誤");
+      setIsRunning(false);
+    }
   };
 
-  if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle>需要登入</CardTitle>
-            <CardDescription>請先登入以使用檢測功能</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild className="w-full">
-              <a href={getLoginUrl()}>登入</a>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  // 已移除登入驗證，任務建立流程完全公開
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
@@ -138,9 +142,7 @@ export default function NewCheck() {
             <Globe className="h-6 w-6" />
             {APP_TITLE}
           </Link>
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-muted-foreground">{user?.name}</span>
-          </div>
+          <div className="flex items-center gap-4"></div>
         </div>
       </header>
 
@@ -311,8 +313,8 @@ export default function NewCheck() {
                   <Button type="button" variant="outline" asChild>
                     <Link href="/">取消</Link>
                   </Button>
-                  <Button type="submit" disabled={runCheckMutation.isPending}>
-                    {runCheckMutation.isPending ? (
+                  <Button type="submit" disabled={isRunning}>
+                    {isRunning ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         正在啟動...

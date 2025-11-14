@@ -1,3 +1,4 @@
+// 已移除 Manus OAuth 相關後端邏輯，SEO 檢查專案不再需要此檔案。
 import { AXIOS_TIMEOUT_MS, COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import { ForbiddenError } from "@shared/_core/errors";
 import axios, { type AxiosInstance } from "axios";

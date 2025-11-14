@@ -1,43 +1,37 @@
-import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { APP_TITLE, getLoginUrl } from "@/const";
+import { APP_TITLE } from "@/const";
 import { Link } from "wouter";
+import { useState } from "react";
 import { Plus, Globe, CheckCircle2, XCircle, Clock, Loader2 } from "lucide-react";
-import { trpc } from "@/lib/trpc";
+import { useEffect } from "react";
+// import { trpc } from "@/lib/trpc";
 
 export default function TaskList() {
-  const { user, loading: authLoading, isAuthenticated } = useAuth();
-  const { data: tasks, isLoading } = trpc.check.listTasks.useQuery(undefined, {
-    enabled: isAuthenticated,
-  });
+  const [tasks, setTasks] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  if (authLoading || isLoading) {
+  useEffect(() => {
+    fetch("/api/tasks")
+      .then(res => res.json())
+      .then(data => {
+        setTasks(data || []);
+        setIsLoading(false);
+      })
+      .catch(() => {
+        setTasks([]);
+        setIsLoading(false);
+      });
+  }, []);
+
+  if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
           <p className="mt-4 text-muted-foreground">載入中...</p>
         </div>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Card className="max-w-md">
-          <CardHeader>
-            <CardTitle>需要登入</CardTitle>
-            <CardDescription>請先登入以查看任務</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <a href={getLoginUrl()}>
-              <Button className="w-full">登入</Button>
-            </a>
-          </CardContent>
-        </Card>
       </div>
     );
   }
@@ -68,7 +62,6 @@ export default function TaskList() {
             <Link href="/">
               <Button variant="ghost">首頁</Button>
             </Link>
-            <span className="text-sm text-muted-foreground">{user?.name}</span>
           </div>
         </div>
       </header>
@@ -145,3 +138,4 @@ export default function TaskList() {
     </div>
   );
 }
+

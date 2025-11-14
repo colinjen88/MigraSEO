@@ -1,23 +1,11 @@
-import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { APP_TITLE, getLoginUrl } from "@/const";
+import { APP_TITLE } from "@/const";
 import { Link } from "wouter";
-import { CheckCircle2, AlertTriangle, BarChart3, FileText, ArrowRight, Shield, Zap, Globe } from "lucide-react";
+import { CheckCircle2, ArrowRight, Shield, Zap, Globe } from "lucide-react";
 
 export default function Home() {
-  const { user, loading, isAuthenticated } = useAuth();
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-4 text-muted-foreground">載入中...</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
@@ -29,18 +17,9 @@ export default function Home() {
             <h1 className="text-xl font-bold">{APP_TITLE}</h1>
           </div>
           <div className="flex items-center gap-4">
-            {isAuthenticated ? (
-              <>
-                <Link href="/tasks">
-                  <Button variant="ghost">我的任務</Button>
-                </Link>
-                <span className="text-sm text-muted-foreground">{user?.name}</span>
-              </>
-            ) : (
-              <a href={getLoginUrl()}>
-                <Button>登入</Button>
-              </a>
-            )}
+            <Link href="/tasks">
+              <Button variant="ghost">檢查任務</Button>
+            </Link>
           </div>
         </div>
       </header>
@@ -54,19 +33,11 @@ export default function Home() {
           <p className="text-xl text-muted-foreground mb-8">
             系統性地檢測網站遷移後的技術性 SEO、內容和重定向問題,將數天的手動檢查工作縮短至數分鐘,確保遷移的平順與成功。
           </p>
-          {isAuthenticated ? (
-            <Link href="/new-check">
-              <Button size="lg" className="text-lg px-8">
-                開始新檢測 <ArrowRight className="ml-2 h-5 w-5" />
-              </Button>
-            </Link>
-          ) : (
-            <a href={getLoginUrl()}>
-              <Button size="lg" className="text-lg px-8">
-                立即開始 <ArrowRight className="ml-2 h-5 w-5" />
-              </Button>
-            </a>
-          )}
+          <Link href="/new-check">
+            <Button size="lg" className="text-lg px-8">
+              開始新檢測 <ArrowRight className="ml-2 h-5 w-5" />
+            </Button>
+          </Link>
         </div>
       </section>
 
@@ -179,19 +150,11 @@ export default function Home() {
           <p className="text-lg text-muted-foreground mb-8">
             立即使用我們的工具,確保您的網站遷移順利進行,避免 SEO 排名下降和流量損失。
           </p>
-          {isAuthenticated ? (
-            <Link href="/new-check">
-              <Button size="lg" className="text-lg px-8">
-                開始新檢測 <ArrowRight className="ml-2 h-5 w-5" />
-              </Button>
-            </Link>
-          ) : (
-            <a href={getLoginUrl()}>
-              <Button size="lg" className="text-lg px-8">
-                立即開始 <ArrowRight className="ml-2 h-5 w-5" />
-              </Button>
-            </a>
-          )}
+          <Link href="/new-check">
+            <Button size="lg" className="text-lg px-8">
+              立即開始 <ArrowRight className="ml-2 h-5 w-5" />
+            </Button>
+          </Link>
         </div>
       </section>
 

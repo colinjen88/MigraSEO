@@ -1,4 +1,4 @@
-import { TRPCError } from "@trpc/server";
+// ...trpc/server 已移除...
 import { ENV } from "./env";
 
 export type NotificationPayload = {
@@ -25,16 +25,10 @@ const buildEndpointUrl = (baseUrl: string): string => {
 
 const validatePayload = (input: NotificationPayload): NotificationPayload => {
   if (!isNonEmptyString(input.title)) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Notification title is required.",
-    });
+    throw new Error("Notification title is required.");
   }
   if (!isNonEmptyString(input.content)) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Notification content is required.",
-    });
+    throw new Error("Notification content is required.");
   }
 
   const title = trimValue(input.title);

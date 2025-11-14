@@ -23,7 +23,7 @@ export type InsertUser = typeof users.$inferInsert;
  */
 export const checkTasks = mysqlTable("check_tasks", {
   id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
+  userId: int("userId").default(0).notNull(),
   
   // 任務基本資訊
   taskName: varchar("taskName", { length: 255 }).notNull(),
