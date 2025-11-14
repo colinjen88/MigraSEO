@@ -1,0 +1,48 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1763013831247,
+      "tag": "0000_mushy_moondragon",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1763013902401,
+      "tag": "0001_bored_rumiko_fujikawa",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1763014858009,
+      "tag": "0002_naive_punisher",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1763019330247,
+      "tag": "0003_conscious_magneto",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1763019565090,
+      "tag": "0004_quick_centennial",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1763021495549,
+      "tag": "0005_curly_dreaming_celestial",
+      "breakpoints": true
+    }
+  ]
+}
